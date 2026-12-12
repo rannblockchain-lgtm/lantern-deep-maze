@@ -1,15 +1,15 @@
-// A working best-game-01 entry (Node 22, standard library only): the game is this directory's
-// game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
-// modules, no library and no network request), and the program hands it in. It copies game/ and
-// screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. A starting point, not a winner: Block Dodger, a
-// plain 2D canvas game where a paddle dodges falling blocks and catches coins, with a title screen,
-// score, lives and levels, game over and restart, flat colours and no sound. Build your own game
-// (any genre, any library you vendor under game/, or none), put your 3 or 4 PNG or JPEG screenshots
-// in screenshots/ (the first by name is the cover) and run it.
+// Lantern Deep, a make.fun maze-game entry (Node 22, standard library only): a night hedge-maze
+// game in this directory's game/ folder, plain static files a desktop browser loads offline
+// (game/index.html and its ES modules, no library and no network request). You carry a lantern
+// through dark hedges and the light reveals only the paths near you, so the maze stays hidden
+// beyond its glow (fog of war); a minimap fills in as you explore, and a timer and move counter
+// score each run. Gather every shard to unlock the exit gate, then find your way out. This
+// program hands the entry in: it copies game/ and screenshots/ (the cover shots, the first by
+// name is the cover) from beside this file to /output and writes /output/dossier.json, the
+// summary the judge reads, with the vendored make.fun library.
 //
-// Serve it locally with `node serve.ts`, then open http://localhost:8080.
-// Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
+// Serve game/ locally with any static file server (for example `npx serve game`), then open the
+// page it prints. Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -39,9 +39,18 @@ const caps: DossierCaps = {
   game_path_max_bytes: 1000,
 };
 try {
-  writeFileSync(
-    join(out, 'dossier.json'),
-    buildDossier(out, caps),
+  const dossier = buildDossier(out, caps);
+  writeFileSync(join(out, 'dossier.json'), dossier);
+  // One-line run summary, so a local run shows at a glance what was handed in.
+  const countFiles = (dir: string): number =>
+    readdirSync(dir, { withFileTypes: true }).reduce(
+      (sum, e) => sum + (e.isDirectory() ? countFiles(join(dir, e.name)) : 1),
+      0,
+    );
+  const gameFiles = countFiles(join(out, 'game'));
+  const shots = readdirSync(join(out, 'screenshots')).filter((name) => !name.startsWith('.')).length;
+  console.log(
+    `Lantern Deep: copied ${gameFiles} game files and ${shots} screenshots to ${out}; dossier.json is ${Buffer.byteLength(dossier)} bytes.`,
   );
 } catch (err) {
   if (!(err instanceof DossierError)) throw err;
