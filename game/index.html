@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lantern Deep — a night hedge-maze</title>
+  <meta name="description" content="Carry a lantern through a dark hedge-maze. Gather the shards, unlock the gate, and find your way out.">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="app" id="app">
+    <section class="stage" aria-label="Maze">
+      <div class="stage-frame">
+        <canvas id="maze-canvas" aria-label="The maze. Use arrow keys or WASD to move."></canvas>
+
+        <div class="overlay overlay-start" id="start-overlay">
+          <div class="panel start-panel">
+            <p class="eyebrow">A night hedge-maze</p>
+            <h1>Lantern&nbsp;Deep</h1>
+            <p class="tagline">
+              Your lantern only reaches so far. Gather every cyan shard to
+              unlock the gate, then slip out before the dark closes in.
+            </p>
+            <div class="difficulty-row" role="group" aria-label="Difficulty">
+              <button type="button" class="chip" data-difficulty="gentle">
+                <span class="chip-name">Gentle</span>
+                <span class="chip-note">smaller maze, wider light</span>
+              </button>
+              <button type="button" class="chip is-selected" data-difficulty="standard">
+                <span class="chip-name">Standard</span>
+                <span class="chip-note">the intended walk</span>
+              </button>
+              <button type="button" class="chip" data-difficulty="deep">
+                <span class="chip-name">Deep</span>
+                <span class="chip-note">bigger maze, thinner light</span>
+              </button>
+            </div>
+            <button type="button" class="primary-button" id="start-button">Light the lantern</button>
+            <p class="start-keys">Arrows / WASD to move &middot; Shift to dash &middot; H for a hint</p>
+          </div>
+        </div>
+
+        <div class="overlay overlay-win is-hidden" id="win-overlay">
+          <div class="panel win-panel">
+            <p class="eyebrow" id="win-eyebrow">The gate swings open</p>
+            <h2 id="win-title">Level complete</h2>
+            <div class="stars" id="win-stars" aria-label="Star rating"></div>
+            <dl class="win-stats">
+              <div><dt>Time</dt><dd id="win-time">0:00</dd></div>
+              <div><dt>Moves</dt><dd id="win-moves">0</dd></div>
+              <div><dt>Explored</dt><dd id="win-explored">0%</dd></div>
+              <div><dt>Score</dt><dd id="win-score">0</dd></div>
+            </dl>
+            <div class="win-actions">
+              <button type="button" class="primary-button" id="next-button">Next level</button>
+              <button type="button" class="ghost-button" id="replay-button">Replay</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="overlay overlay-pause is-hidden" id="pause-overlay">
+          <div class="panel pause-panel">
+            <h2>Paused</h2>
+            <p>The lantern waits with you.</p>
+            <button type="button" class="primary-button" id="resume-button">Keep walking</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="sidebar" aria-label="Game status">
+      <header class="brand">
+        <div class="brand-mark" aria-hidden="true"><span class="brand-flame"></span></div>
+        <div>
+          <h2 class="brand-title">Lantern Deep</h2>
+          <p class="brand-sub">Find the shards. Open the gate.</p>
+        </div>
+      </header>
+
+      <p class="objective" id="objective">Collect 3 shards to unlock the exit gate.</p>
+
+      <section class="hud-grid" aria-label="Progress">
+        <div class="hud-cell">
+          <span class="hud-label">Level</span>
+          <span class="hud-value" id="hud-level">1</span>
+        </div>
+        <div class="hud-cell">
+          <span class="hud-label">Time</span>
+          <span class="hud-value" id="hud-time">0:00</span>
+        </div>
+        <div class="hud-cell">
+          <span class="hud-label">Moves</span>
+          <span class="hud-value" id="hud-moves">0</span>
+        </div>
+        <div class="hud-cell">
+          <span class="hud-label">Explored</span>
+          <span class="hud-value" id="hud-explored">0%</span>
+        </div>
+      </section>
+
+      <section class="shard-row" aria-label="Shards collected">
+        <span class="hud-label">Shards</span>
+        <span class="shard-pips" id="shard-pips"></span>
+        <span class="shard-count" id="hud-shards">0 / 3</span>
+        <span class="gate-state" id="gate-state">Gate locked</span>
+      </section>
+
+      <section class="stamina-row" aria-label="Dash stamina">
+        <span class="hud-label">Dash</span>
+        <div class="stamina-track"><div class="stamina-fill" id="stamina-fill"></div></div>
+        <span class="hint-count" id="hud-hints">Hints 3</span>
+      </section>
+
+      <section class="minimap-card" aria-label="Explored map">
+        <div class="minimap-head">
+          <span class="minimap-title">Map</span>
+          <span class="minimap-note">fills as you explore</span>
+        </div>
+        <canvas id="minimap-canvas" aria-label="Minimap of explored areas"></canvas>
+        <div class="minimap-legend">
+          <span><i class="dot dot-player"></i>You</span>
+          <span><i class="dot dot-shard"></i>Shard</span>
+          <span><i class="dot dot-exit"></i>Gate</span>
+        </div>
+      </section>
+
+      <p class="message" id="message" role="status">The hedge is quiet. Somewhere, a gate is waiting.</p>
+
+      <nav class="controls" aria-label="Game controls">
+        <button type="button" class="control-button" id="restart-button">Restart</button>
+        <button type="button" class="control-button" id="hint-button">Hint</button>
+        <button type="button" class="control-button" id="sound-button" aria-pressed="false">Sound on</button>
+        <button type="button" class="control-button" id="pause-button">Pause</button>
+      </nav>
+
+      <section class="help" aria-label="How to play">
+        <h3>How to play</h3>
+        <ul>
+          <li><kbd>&larr;&uarr;&darr;&rarr;</kbd> or <kbd>WASD</kbd> move &mdash; hold to keep walking</li>
+          <li><kbd>Shift</kbd> dash &middot; <kbd>H</kbd> hint &middot; <kbd>R</kbd> restart</li>
+          <li><kbd>P</kbd> pause &middot; <kbd>M</kbd> mute</li>
+          <li>Click any explored cell to walk there. Swipe on touch screens.</li>
+        </ul>
+      </section>
+    </aside>
+  </main>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
